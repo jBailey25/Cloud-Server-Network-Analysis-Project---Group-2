@@ -79,6 +79,9 @@ def start_client():
             
             # Check server response for overwrite prompt
             response = client_socket.recv(1024).decode('utf-8')
+            if "ERROR" in response:
+                print("Server error:", response)
+                continue
             if "EXISTS" in response:
                 overwrite = input("File already exists on server. Overwrite? (y/n): ")
                 client_socket.sendall(overwrite.encode('utf-8'))
