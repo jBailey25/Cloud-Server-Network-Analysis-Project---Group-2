@@ -25,7 +25,7 @@ def load_or_create_key():
             f.write(key)
         return key
     with open(KEY_FILE, "rb") as f:
-        return f.read(
+        return f.read()
 
 # Create an instance of the Fernet class with the key
 fernet = Fernet(load_or_create_key())

@@ -23,6 +23,9 @@ def handle(sock, addr):
             
             # handles uploads
             if msg.startswith("UPLOAD:"):
+                if CONNECTIONS.get(addr, {}).get("role") == "guest":
+                    sock.sendall(b"ERROR: Unauthorized access.")
+                    continue
                 _, orig, size_str = msg.split(":")
                 size = int(size_str)
                 lname = get_logical(orig)
