@@ -5,7 +5,7 @@ Initializes storage, binds the TCP socket, and spawns
 multithreaded worker threads for incoming client connections. 
 Also uses Fernet encryption key and authenticates clients.
 """
-
+import os
 import socket
 import threading
 from cryptography.fernet import Fernet
