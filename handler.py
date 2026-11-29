@@ -11,7 +11,7 @@ from storage import load_meta, save_meta, get_logical, CONNECTIONS, lock
 from config import STORAGE
 from analysis import NetworkStats
 
-stats = NetworkStats
+stats = NetworkStats()
 
 def handle(sock, addr):
     """Handles an individual client connection loop in its own thread."""
@@ -38,13 +38,15 @@ def handle(sock, addr):
                 
                 # Receive file binary stream in chunks (4KB buffer)
                 received = 0
-                with open(path, "wb") as f:
-                    while received < size:
-                        chunk = sock.recv(min(4096, size - received))
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        received += len(chunk)
+                with stats.track(client, "upload", lname, size) as r:
+                    with open(path, "wb") as f:
+                        while received < size:
+                            chunk = sock.recv(min(4096, size - received))
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            received += len(chunk)
+                    r["success"] = received == size
                         
                 sock.sendall(f"Saved as {lname}".encode('utf-8'))
 
@@ -70,16 +72,18 @@ def handle(sock, addr):
                     continue
                     
                 # Stream file data back in chunks
-                with open(path, "rb") as f:
-                    while chunk := f.read(4096):
-                        sock.sendall(chunk)
+                with stats.track(client, "download", os.path.basename(path), size):
+                    with open(path, "rb") as f:
+                        while chunk := f.read(4096):
+                            sock.sendall(chunk)
 
             # directory listing
             elif msg == "DIR":
-                meta = load_meta()
-                files = os.listdir(STORAGE)
-                listing = "\n".join([f"{f} -> Original: {meta.get(f, {}).get('orig', f)}" for f in files])
-                sock.sendall(listing.encode('utf-8') or b"Directory is empty.")
+                with stats.track(client, "dir"):
+                    meta = load_meta()
+                    files = os.listdir(STORAGE)
+                    listing = "\n".join([f"{f} -> Original: {meta.get(f, {}).get('orig', f)}" for f in files])
+                    sock.sendall(listing.encode('utf-8') or b"Directory is empty.")
 
             # authorization
             elif msg.startswith("SUBFOLDER:"):
@@ -90,13 +94,13 @@ def handle(sock, addr):
                     
                 _, action, sub = msg.split(":", 2)
                 p = os.path.join(STORAGE, sub)
-                
-                if action == "create":
-                    os.makedirs(p, exist_ok=True)
-                    sock.sendall(b"Subfolder created successfully.")
-                elif action == "delete":
-                    shutil.rmtree(p, ignore_errors=True)
-                    sock.sendall(b"Subfolder deleted successfully.")
+                with stats.track(client, "subfolder", sub):
+                    if action == "create":
+                        os.makedirs(p, exist_ok=True)
+                        sock.sendall(b"Subfolder created successfully.")
+                    elif action == "delete":
+                        shutil.rmtree(p, ignore_errors=True)
+                        sock.sendall(b"Subfolder deleted successfully.")
 
             # file deletion (ensured authorization)
             elif msg.startswith("DELETE:"):
@@ -108,15 +112,17 @@ def handle(sock, addr):
                 fname = msg.split(":")[1]
                 path = os.path.join(STORAGE, fname)
                 
-                if os.path.exists(path):
-                    os.remove(path)
-                    # Clean up metadata record
-                    meta = load_meta()
-                    meta = {k: v for k, v in meta.items() if v["orig"] != fname and k != fname}
-                    save_meta(meta)
-                    sock.sendall(b"File deleted successfully.")
-                else:
-                    sock.sendall(b"ERROR: File not found.")
+                with stats.track(client, "delete", fname) as r:
+                    if os.path.exists(path):
+                        os.remove(path)
+                        # Clean up metadata record
+                        meta = load_meta()
+                        meta = {k: v for k, v in meta.items() if v["orig"] != fname and k != fname}
+                        save_meta(meta)
+                        sock.sendall(b"File deleted successfully.")
+                    else:
+                        r["success"] = False
+                        sock.sendall(b"ERROR: File not found.")
                     
     except Exception as e:
         print(f"[ERROR] Session error with {addr}: {e}")
