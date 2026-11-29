@@ -9,9 +9,14 @@ import os
 import shutil
 from storage import load_meta, save_meta, get_logical, CONNECTIONS, lock
 from config import STORAGE
+from analysis import NetworkStats
+
+stats = NetworkStats
 
 def handle(sock, addr):
     """Handles an individual client connection loop in its own thread."""
+    client = f"{addr[0]}:{addr[1]}"
+    stats.client_connected()
     try:
         while data := sock.recv(1024):
             msg = data.decode('utf-8').strip()
@@ -116,6 +121,7 @@ def handle(sock, addr):
     except Exception as e:
         print(f"[ERROR] Session error with {addr}: {e}")
     finally:
+        stats.client_disconnected()
         # Cleans up connection pool and close socket on disconnect
         with lock:
             CONNECTIONS.pop(addr, None)
