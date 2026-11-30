@@ -1,3 +1,8 @@
-
 secret.key
 users.json
+test_files/
+downloads/
+server_storage/
+*.csv
+*.png
+.venv/
