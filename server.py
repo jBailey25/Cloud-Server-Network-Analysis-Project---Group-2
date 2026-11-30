@@ -37,9 +37,9 @@ def decrypt_password(encrypted_password):
     return fernet.decrypt(encrypted_password).decode()
 
 
-# The three authorizaed accouts (for demo purposed, with differnt access restrictions)
+# The three authorized accouts (for demo purposes, with differnt access restrictions)
 USERS = {
-    "admin": {"password": encrypt_password("admin123"), "role": "admin"},   # Full access
+    "admin": {"password": encrypt_password("admin2026"), "role": "admin"},   # Full access
     "user": {"password": encrypt_password("user2026"), "role": "user"},   # No delete/subfolder
     "guest":   {"password": encrypt_password("guest2026"),   "role": "guest"},  # Read-only (dir/download)
 }
@@ -57,6 +57,9 @@ def client_session(sock, addr):
         _, username, enc_pw = auth_msg.split(":", 2) 
         # sends the string in the specified format.
         # Splits the string at the colons (:)
+
+        print(f"[AUTH] Received encrypted password for '{username}': {enc_pw}")
+        #show ecrypted password for demo purposes
 
         user_record = USERS.get(username)
         # searches USERS for a key matching the username
@@ -87,7 +90,6 @@ def client_session(sock, addr):
 def main():
     # Setup directories and metadata
     init()
-    
     # Create TCP socket
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     
@@ -104,12 +106,9 @@ def main():
             sock, addr = s.accept()
             print(f"[CONNECTION] Accepted connection from {addr[0]}:{addr[1]}")
             
-            # Register client in connection pool with default authorization role
-            with lock:
-                CONNECTIONS[addr] = {"role": "admin"}
                 
-            # Spawn a new daemon thread to handle this client at the same time
-            threading.Thread(target=handle, args=(sock, addr), daemon=True).start()
+            # a new thread to authenticate first, then handle this client at the same time
+            threading.Thread(target=client_session, args=(sock, addr), daemon=True).start()
             
     except KeyboardInterrupt:
         print("\n[SHUTDOWN] Server shutting down gracefully...")

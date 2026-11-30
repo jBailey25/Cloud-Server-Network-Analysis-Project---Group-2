@@ -2,6 +2,7 @@ import socket
 import os
 import time
 from cryptography.fernet import Fernet
+from getpass import getpass
 
 def start_client():
     # Basic setup using standard socket configuration
@@ -34,8 +35,9 @@ def start_client():
 
     # Prompt user for credentials and encrypt password before sending
     username = input("Username: ").strip()
-    password = input("Password: ").strip()
+    password = getpass("Password: ").strip() # do not show password when login in
     enc_password = fernet.encrypt(password.encode()).decode()
+    print(f"[SECURITY] Encrypted password given: {enc_password}")
 
     # Send login request to server
     client_socket.sendall(f"LOGIN:{username}:{enc_password}".encode())
