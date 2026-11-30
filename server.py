@@ -8,7 +8,10 @@ Also uses Fernet encryption key and authenticates clients.
 import os
 import socket
 import threading
+import json
 from cryptography.fernet import Fernet
+from getpass import getpass
+
 from config import HOST, PORT
 from storage import init, CONNECTIONS, lock
 from handler import handle
@@ -38,11 +41,29 @@ def decrypt_password(encrypted_password):
 
 
 # The three authorized accouts (for demo purposes, with differnt access restrictions)
-USERS = {
-    "admin": {"password": encrypt_password("admin2026"), "role": "admin"},   # Full access
-    "user": {"password": encrypt_password("user2026"), "role": "user"},   # No delete/subfolder
-    "guest":   {"password": encrypt_password("guest2026"),   "role": "guest"},  # Read-only (dir/download)
-}
+USERS_FILE = "users.json" # name of the file where user accounts and enc passwords are saved so they are not hardcoded
+
+def load_or_create_users():
+    """Loads encrypted user accounts from disk, or prompts to set them up on first run."""
+    if not os.path.exists(USERS_FILE):
+        print("No users.json found. Create passwords for the 3 roles:")
+        users = {}
+        for username, role in [("admin", "admin"), ("user", "user"), ("guest", "guest")]: #loops through the accounts and their matching permissions
+            pw = getpass(f"Set password for '{username}' ({role}): ").strip()
+            # Encrypt password and store as string in the json
+            users[username] = {
+                "password": encrypt_password(pw).decode(),
+                "role": role
+            }
+        with open(USERS_FILE, "w") as f:
+            json.dump(users, f, indent=4) # format with 4-space indentation
+        print("[SETUP] Saved encrypted accounts to users.json\n")
+        return users
+
+    with open(USERS_FILE, "r") as f:
+        return json.load(f)
+
+USERS = load_or_create_users()
 
 def client_session(sock, addr):
     """Authenticates the client first, assigns their role, then hands off to handler."""

@@ -1,0 +1,14 @@
+{
+    "admin": {
+        "password": "gAAAAABrDL8vCWbvSZWWr2xETL3kdeuz2laZGxJjMkI8LkYYKB-39MGiWugrE6wA1WrHo2ukLutL2B5r-OsqOH-lzDMDB2qICQ==",
+        "role": "admin"
+    },
+    "user": {
+        "password": "gAAAAABrDL80Qs3BXWQbSWx-UxK_4DbXqubPYkRorm4w2aRS_4Dy0ckQL0XbjfwAa0LHGixfbKTv8D7X6JEjjS4RtCtbwHsHAA==",
+        "role": "user"
+    },
+    "guest": {
+        "password": "gAAAAABrDL865lHjSIEpBVWT2_hOkFW7-Vxa1tiaFtmP2Nao4sf1fXyYv_SUiAxK_XDnwu13NQg942zjWxYHnAVmDiSyvN5OLQ==",
+        "role": "guest"
+    }
+}
